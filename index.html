@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress Report Builder</title>
+<style>
+:root{--ink:#111;--muted:#666;--line:#c9c9c9;--green:#72cc86;--orange:#f3a51f;--paper:#fff;--bg:#f1f3f5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+button,input,textarea,select{font:inherit}
+.topbar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #ddd;padding:13px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.topbar h1{font-size:18px;margin:0;font-weight:700}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{border:0;border-radius:7px;padding:10px 14px;background:#111;color:#fff;cursor:pointer;font-weight:600}
+button.secondary{background:#ececec;color:#111}
+button:hover{opacity:.86}
+.workspace{max-width:1500px;margin:20px auto;padding:0 18px;display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:22px;align-items:start}
+.panel{background:#fff;border:1px solid #ddd;border-radius:10px;padding:18px;position:sticky;top:74px;max-height:calc(100vh - 94px);overflow:auto}
+.panel h2{font-size:17px;margin:0 0 15px}
+.panel h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#555;margin:22px 0 10px;border-bottom:1px solid #eee;padding-bottom:7px}
+.field{margin:0 0 12px}
+.field label{display:block;font-size:12px;font-weight:700;margin:0 0 5px;color:#333}
+.field input,.field textarea,.field select{width:100%;border:1px solid #ccc;border-radius:6px;padding:9px 10px;background:#fff;color:#111}
+.field textarea{min-height:86px;resize:vertical;line-height:1.45}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.score-grid input{width:100%}
+.hint{font-size:11px;color:#777;line-height:1.4;margin-top:6px}
+.preview-wrap{min-width:0}
+.preview-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;color:#555;font-size:12px}
+.pages{display:flex;flex-direction:column;align-items:center;gap:20px}
+.page{background:var(--paper);width:min(100%,794px);aspect-ratio:210/297;box-shadow:0 2px 12px #00000012;padding:6.8% 6.8% 5.5%;position:relative;overflow:hidden;font-size:clamp(9px,1.12vw,15px);line-height:1.45}
+.page-inner{height:100%;display:flex;flex-direction:column}
+.logo{width:60px;height:60px;margin-bottom:12px;display:block}
+.report-title{font-size:2.55em;line-height:1.1;font-weight:600;margin:0 0 8.2%}
+.student-block{display:flex;align-items:center;gap:4.5%;margin-bottom:4.1%}
+.avatar{width:9.5%;aspect-ratio:1;border-radius:50%;background:#d2d2d2;position:relative;flex:none;overflow:hidden}
+.avatar:before{content:"";position:absolute;width:34%;height:40%;border-radius:45% 45% 42% 42%;background:#444;left:33%;top:18%}
+.avatar:after{content:"";position:absolute;width:74%;height:43%;border-radius:50% 50% 0 0;background:#444;left:13%;bottom:-8%}
+.avatar.has-image:before,.avatar.has-image:after{display:none}
+.avatar img{display:none;width:100%;height:100%;object-fit:cover}
+.avatar.has-image img{display:block}
+.student-info{font-size:1.25em;line-height:1.9}
+.rule{border-top:1px solid var(--line);margin:0 0 3.8%}
+.staff{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5%;margin-bottom:2.2%;font-size:1.1em}
+.staff strong{display:block;font-size:1.08em;margin-bottom:12px}
+.staff span{display:block;overflow-wrap:anywhere}
+.section-title{font-size:1.9em;font-weight:600;margin:4.2% 0 0;line-height:1.2}
+.period{font-size:1.1em;margin-bottom:3.2%}
+.subheading{font-size:1.35em;font-weight:600;margin:0 0 2%}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:5%;row-gap:9px}
+.metric{min-width:0}
+.metric-name{font-weight:500;margin-bottom:5px}
+.metric-line{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.track{height:17px;border:2px solid #bbb;border-radius:20px;flex:1;min-width:0;overflow:hidden}
+.fill{height:100%;border-radius:20px;background:var(--green)}
+.fill.low{background:var(--orange)}
+.percent{font-size:1em}
+.lower-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5%;margin-top:3%}
+.lower-grid h3{font-size:1.45em;line-height:1.15;margin:0 0 8px;font-weight:600}
+.lower-grid strong{display:block;margin:13px 0 6px;font-size:1.05em}
+.homework .track{margin-top:6px;height:17px}
+.participation{font-size:1em}
+.teacher-comments-title{font-size:1.9em;font-weight:600;margin:4.3% 0 0}
+.page-footer{margin-top:auto;border-top:1px solid var(--line);padding-top:2.5%;font-size:1em}
+.page2 h2{font-size:1.45em;margin:0 0 2.2%;font-weight:600}
+.feedback{font-size:1.22em;line-height:1.55;white-space:pre-wrap}
+.page2 .subsection{font-size:1.4em;font-weight:600;margin:6% 0 2%}
+.page2 .study-label{font-size:1.35em;font-weight:600;margin:2% 0 3%}
+.page2 .study-text{font-size:1.15em;line-height:1.55;white-space:pre-wrap}
+.page2 .plan-title{font-size:1.9em;font-weight:600;margin:5% 0 2%}
+.page2 .page-inner{display:block}
+.page2{height:auto;min-height:297mm;aspect-ratio:auto;overflow:visible}
+.page2 .page-footer{margin-top:12mm}
+.page3{padding-top:6.5%}
+.plan-table{border-collapse:collapse;width:100%;font-size:1.1em;margin-top:0}
+.plan-table th,.plan-table td{border:1px solid #bbb;padding:14px 12px;text-align:center}
+.plan-table th{background:#e8f0f3;font-weight:600}
+.plan-table td:first-child{font-weight:600;text-align:left;width:15%}
+.plan-table td{height:68px}
+.page3 .page-footer{margin-top:auto}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}.panel{position:relative;top:auto;max-height:none}.page{width:100%;font-size:clamp(8px,1.4vw,13px)}}
+@media(max-width:520px){.workspace{padding:0 8px;margin:10px auto}.panel{padding:13px}.two{grid-template-columns:1fr}.topbar{padding:10px}.topbar h1{font-size:15px}.page{padding:5.5%;font-size:7.5px}.logo{width:38px;height:38px}.report-title{margin-bottom:7%}.student-info{font-size:1.1em}.staff strong{margin-bottom:5px}.track{height:10px}.lower-grid{gap:3%}.page2 .feedback{font-size:1.1em}}
+@page{size:A4;margin:0}
+@media print{
+ body{background:#fff}.topbar,.panel,.preview-head{display:none!important}
+ .workspace{display:block;margin:0;padding:0;max-width:none}.preview-wrap{width:100%}.pages{gap:0}
+ .page{width:210mm;height:297mm;aspect-ratio:auto;box-shadow:none;margin:0;padding:20mm 14.3mm 16mm;font-size:11pt;break-after:page;page-break-after:always}
+ .page2{height:auto;min-height:297mm;overflow:visible;break-after:auto;page-break-after:auto}
+ .page2 .page-inner{display:block}
+ .plan-table{break-inside:avoid;page-break-inside:avoid}
+ .page2 .page-footer{margin-top:12mm}
+ .page:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <h1>Progress Report Builder</h1>
+  <div class="actions"><button class="secondary" type="button" id="resetBtn">Reset</button><button type="button" id="printBtn">Print / Save as PDF</button></div>
+</header>
+<main class="workspace">
+  <aside class="panel">
+    <h2>Report details</h2>
+    <div class="field"><label for="student">Student name</label><input id="student" value="Abdurrahman Hisyam Nasution"></div>
+    <div class="field"><label for="studentImage">Student icon / photo</label><input id="studentImage" type="file" accept="image/*"><div class="hint">Upload a photo or icon. It will appear beside the student name in the report.</div></div>
+    <div class="field"><label for="level">Level / course book</label><input id="level" value="Trailblazers Book 1" placeholder="e.g. Trailblazers Book 1"></div>
+    <div class="two">
+      <div class="field"><label for="teacher">Teacher 1</label><input id="teacher" value="Adinda Sianipar"></div>
+      <div class="field"><label for="teacher2">Teacher 2</label><input id="teacher2" value="-" ></div>
+    </div>
+    <div class="field"><label for="advisor">Progress advisor</label><input id="advisor" value="Viola Qatarisa"></div>
+    <h3>Report period</h3>
+    <div class="two">
+      <div class="field"><label for="startDate">Start date</label><input id="startDate" type="date" value="2026-05-18"></div>
+      <div class="field"><label for="endDate">End date</label><input id="endDate" type="date" value="2026-08-07"></div>
+    </div>
+    <h3>Scores (%)</h3>
+    <div class="score-grid">
+      <div class="field"><label for="grammar">Grammar</label><input id="grammar" type="number" min="0" max="100" value="93"></div>
+      <div class="field"><label for="listening">Listening</label><input id="listening" type="number" min="0" max="100" value="100"></div>
+      <div class="field"><label for="reading">Reading</label><input id="reading" type="number" min="0" max="100" value="87"></div>
+      <div class="field"><label for="vocabulary">Vocabulary</label><input id="vocabulary" type="number" min="0" max="100" value="77"></div>
+      <div class="field"><label for="writing">Writing</label><input id="writing" type="number" min="0" max="100" value="71"></div>
+      <div class="field"><label for="speaking">Speaking</label><input id="speaking" type="number" min="0" max="100" value="71"></div>
+      <div class="field"><label for="homework">Homework completion</label><input id="homework" type="number" min="0" max="100" value="0"></div>
+    </div>
+    <div class="field"><label for="participation">Participation note</label><textarea id="participation">Participates in most class sessions.</textarea></div>
+    <h3>Comments & study plan</h3>
+    <div class="field"><label for="feedback">Overall teacher feedback</label><textarea id="feedback">Hisyam is fairly active in class and participates well in pair and group activities. He often takes the initiative when working with a partner and particularly enjoys activities such as unscramble races. He has good reading skills and can read familiar words and texts confidently. However, he is still developing his writing skills and sometimes forgets to use “to” correctly after phrases such as “I’d like” and “I want.” He also needs more time to complete writing tasks. To support his progress, we provide on-the-spot corrections and additional writing practice to help him remember sentence patterns and use them more accurately.</textarea></div>
+    <div class="field"><label for="studyPlan">Study plan / recommendations</label><textarea id="studyPlan">Writing
+
+Choose fiction or non-fiction books that are suitable for your child’s level and read together every week for 1–2 hours.
+
+Encourage your child to keep a daily or weekly journal in English. Practise writing about daily activities, feelings, new vocabulary, and films or books.
+
+Practise punctuation and spelling for 10–20 minutes, 2–3 times a week.</textarea></div>
+    <h3>Rencana Studi table</h3>
+    <div class="hint">Edit every month heading and every cell in the table below. Leave a cell blank if you do not need it.</div>
+    <div class="field"><label for="planRow1">First row label</label><input id="planRow1" value="Kursus inti"></div>
+    <div class="field"><label for="planRow2">Second row label</label><input id="planRow2" value="Kursus non inti"></div>
+    <div class="two">
+      <div class="field"><label for="month0">Month 1</label><input id="month0" value="Agt"></div>
+      <div class="field"><label for="month1">Month 2</label><input id="month1" value="Sep"></div>
+      <div class="field"><label for="month2">Month 3</label><input id="month2" value="Okt"></div>
+      <div class="field"><label for="month3">Month 4</label><input id="month3" value="Nov"></div>
+      <div class="field"><label for="month4">Month 5</label><input id="month4" value="Des"></div>
+      <div class="field"><label for="month5">Month 6</label><input id="month5" value="Jan"></div>
+    </div>
+    <div id="planCells" class="score-grid"></div>
+    <div class="hint">Your changes appear in the report preview automatically. Use “Print / Save as PDF” and choose A4 paper with background graphics enabled for the closest match.</div>
+  </aside>
+
+  <section class="preview-wrap">
+    <div class="preview-head"><span>Live preview · 3 pages · A4</span><span>Print-ready layout</span></div>
+    <div class="pages">
+      <article class="page page1">
+        <div class="page-inner">
+          <svg class="logo" viewBox="0 0 80 80" aria-label="Logo">
+            <g fill="#050505">
+              <path d="M7 4 L43 8 L39 43 L3 39 Z"/><path d="M47 8 L78 8 L78 42 L47 42 Z"/>
+              <path d="M5 46 L39 48 L39 78 L5 78 Z"/><path d="M46 47 L77 44 L80 76 L49 79 Z"/>
+            </g>
+            <g fill="#fff">
+              <circle cx="15" cy="17" r="3.1"/><circle cx="32" cy="18" r="3.1"/><path d="M12 27 Q23 39 34 27 Q31 38 21 36 Q14 35 12 27Z"/>
+              <circle cx="62" cy="25" r="10"/>
+              <path d="M22 54 L34 66 L22 77 L10 66Z"/>
+              <circle cx="58" cy="56" r="3"/><circle cx="70" cy="55" r="3"/><path d="M55 64 Q65 74 75 63 Q72 76 64 74 Q58 73 55 64Z"/>
+            </g>
+          </svg>
+          <h1 class="report-title">Progress Report</h1>
+          <div class="student-block">
+            <div class="avatar" id="avatar"><img id="avatarImage" alt="Student photo"></div>
+            <div class="student-info"><div data-out="student">Student name</div><div data-out="student">Student name</div><div data-out="level">Course level</div></div>
+          </div>
+          <div class="rule"></div>
+          <div class="staff">
+            <div><strong>Teacher1</strong><span data-out="teacher"></span></div>
+            <div><strong>Teacher2</strong><span data-out="teacher2"></span></div>
+            <div><strong>Progress Advisor</strong><span data-out="advisor"></span></div>
+          </div>
+          <div class="rule"></div>
+          <div class="section-title">KARTU LAPORAN</div>
+          <div class="period">Lingkup periode <span data-out="startDate"></span> Sampai <span data-out="endDate"></span></div>
+          <div class="subheading">Kemampuan</div>
+          <div class="metrics">
+            <div class="metric" data-metric="grammar"><div class="metric-name">Tata bahasa</div><div class="metric-line"><div class="track"><div class="fill"></div></div><span class="percent"></span></div></div>
+            <div class="metric" data-metric="listening"><div class="metric-name">Mendengarkan</div><div class="metric-line"><div class="track"><div class="fill"></div></div><span class="percent"></span></div></div>
+            <div class="metric" data-metric="reading"><div class="metric-name">Membaca</div><div class="metric-line"><div class="track"><div class="fill"></div></div><span class="percent"></span></div></div>
+            <div class="metric" data-metric="vocabulary"><div class="metric-name">Kosakata</div><div class="metric-line"><div class="track"><div class="fill"></div></div><span class="percent"></span></div></div>
+            <div class="metric" data-metric="writing"><div class="metric-name">Menulis</div><div class="metric-line"><div class="track"><div class="fill"></div></div><span class="percent"></span></div></div>
+            <div class="metric" data-metric="speaking"><div class="metric-name">Berbicara</div><div class="metric-line"><div class="track"><div class="fill"></div></div><span class="percent"></span></div></div>
+          </div>
+          <div class="lower-grid">
+            <div class="homework"><h3>Penyelesaian Pekerjaan Rumah</h3><strong>Aplikasi EF Trailblazers</strong><div>Penyelesaian</div><div class="metric-line"><div class="track"><div class="fill"></div></div><span class="percent"></span></div></div>
+            <div><h3>Partisipasi</h3><div class="participation" data-out="participation"></div></div>
+            <div></div>
+          </div>
+          <div class="teacher-comments-title">MASUKAN DAN SARAN DARI GURU</div>
+          <div class="page-footer">© English One AG</div>
+        </div>
+      </article>
+
+      <article class="page page2">
+        <div class="page-inner">
+          <h2>Tanggapan Keseluruhan</h2>
+          <div class="feedback" data-out="feedback"></div>
+          <div class="subsection">Saran untuk Ketrampilan Khusus</div>
+          <div class="study-label">Menulis</div>
+          <div class="study-text" data-out="studyPlan"></div>
+          <div class="plan-title">RENCANA STUDI</div>
+          <table class="plan-table" id="studyPlanTable">
+            <thead><tr id="planMonthHead"><th></th><th>Agt</th><th>Sep</th><th>Okt</th><th>Nov</th><th>Des</th><th>Jan</th></tr></thead>
+            <tbody>
+              <tr><td id="planRow1Out">Kursus<br>inti</td><td data-plan-cell="0">Trailblazers Book 1</td><td data-plan-cell="1">Trailblazers Book 1</td><td data-plan-cell="2">Trailblazers Book 2</td><td data-plan-cell="3">Trailblazers Book 2</td><td data-plan-cell="4">Trailblazers Book 2</td><td data-plan-cell="5">Trailblazers Book 2</td></tr>
+              <tr><td id="planRow2Out">Kursus<br>non inti</td><td data-plan-cell="6"></td><td data-plan-cell="7"></td><td data-plan-cell="8"></td><td data-plan-cell="9"></td><td data-plan-cell="10"></td><td data-plan-cell="11"></td></tr>
+            </tbody>
+          </table>
+          <div class="page-footer">© English One AG</div>
+        </div>
+      </article>
+
+
+    </div>
+  </section>
+</main>
+<script>
+const ids=['student','level','teacher','teacher2','advisor','startDate','endDate','grammar','listening','reading','vocabulary','writing','speaking','homework','participation','feedback','studyPlan','planRow1','planRow2','month0','month1','month2','month3','month4','month5'];
+const $=id=>document.getElementById(id);
+function dateFormat(value){if(!value)return '';const [y,m,d]=value.split('-');return `${y}-${m}-${d}`;}
+function updatePlanTable(){
+  const head=$('planMonthHead');
+  head.innerHTML='<th></th>'+Array.from({length:6},(_,i)=>`<th>${escapeHtml($('month'+i).value)}</th>`).join('');
+  $('planRow1Out').textContent=$('planRow1').value;
+  $('planRow2Out').textContent=$('planRow2').value;
+  document.querySelectorAll('[data-plan-cell]').forEach((cell,i)=>cell.textContent=$('planCell'+i).value);
+}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function update(){
+  ids.forEach(id=>{const value=$(id).value;document.querySelectorAll(`[data-out="${id}"]`).forEach(el=>el.textContent=(id==='startDate'||id==='endDate')?dateFormat(value):value);});
+  updatePlanTable();
+  ['grammar','listening','reading','vocabulary','writing','speaking'].forEach(id=>{
+    const val=Math.max(0,Math.min(100,Number($(id).value)||0));
+    const el=document.querySelector(`[data-metric="${id}"]`);
+    el.querySelector('.fill').style.width=val+'%';
+    el.querySelector('.fill').classList.toggle('low',val<85);
+    el.querySelector('.percent').textContent=val+'%';
+  });
+  const hw=Math.max(0,Math.min(100,Number($('homework').value)||0));
+  const home=document.querySelector('.homework');
+  home.querySelector('.fill').style.width=hw+'%';
+  home.querySelector('.fill').classList.toggle('low',hw<85);
+  home.querySelector('.percent').textContent=hw+'%';
+}
+const defaultPlanCells=['Trailblazers Book 1','Trailblazers Book 1','Trailblazers Book 2','Trailblazers Book 2','Trailblazers Book 2','Trailblazers Book 2','','','','','',''];
+$('planCells').innerHTML=defaultPlanCells.map((value,i)=>`<div class="field"><label for="planCell${i}">${i<6?'First row':'Second row'} · ${$('month'+(i%6)).value}</label><input id="planCell${i}" value="${escapeHtml(value)}"></div>`).join('');
+defaultPlanCells.forEach((_,i)=>$('planCell'+i).addEventListener('input',update));
+ids.forEach(id=>$(id).addEventListener('input',update));
+$('studentImage').addEventListener('change',event=>{
+  const file=event.target.files&&event.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{$('avatarImage').src=reader.result;$('avatar').classList.add('has-image');};
+  reader.readAsDataURL(file);
+});
+$('printBtn').addEventListener('click',()=>window.print());
+$('resetBtn').addEventListener('click',()=>{
+  if(!confirm('Reset all fields to the sample report?'))return;
+  $('student').value='Abdurrahman Hisyam Nasution';$('level').value='Trailblazers Book 1';
+  $('teacher').value='Adinda Sianipar';$('teacher2').value='-';$('advisor').value='Viola Qatarisa';
+  $('startDate').value='2026-05-18';$('endDate').value='2026-08-07';
+  $('grammar').value=93;$('listening').value=100;$('reading').value=87;$('vocabulary').value=77;$('writing').value=71;$('speaking').value=71;$('homework').value=0;
+  $('participation').value='Participates in most class sessions.';
+  $('feedback').value='Hisyam is fairly active in class and participates well in pair and group activities. He often takes the initiative when working with a partner and particularly enjoys activities such as unscramble races. He has good reading skills and can read familiar words and texts confidently. However, he is still developing his writing skills and sometimes forgets to use “to” correctly after phrases such as “I’d like” and “I want.” He also needs more time to complete writing tasks. To support his progress, we provide on-the-spot corrections and additional writing practice to help him remember sentence patterns and use them more accurately.';
+  $('studyPlan').value='Writing\\n\\nChoose fiction or non-fiction books that are suitable for your child’s level and read together every week for 1–2 hours.\\n\\nEncourage your child to keep a daily or weekly journal in English. Practise writing about daily activities, feelings, new vocabulary, and films or books.\\n\\nPractise punctuation and spelling for 10–20 minutes, 2–3 times a week.';
+  $('studentImage').value='';$('avatarImage').removeAttribute('src');$('avatar').classList.remove('has-image');
+  $('planRow1').value='Kursus inti';$('planRow2').value='Kursus non inti';
+  ['Agt','Sep','Okt','Nov','Des','Jan'].forEach((v,i)=>$('month'+i).value=v);
+  defaultPlanCells.forEach((v,i)=>$('planCell'+i).value=v);
+  update();
+});
+update();
+</script>
+</body>
+</html>
